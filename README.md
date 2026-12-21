@@ -115,12 +115,22 @@ Universal Line Graph/
     lessons_learned.md    # every expensive Origin lesson, collected
 ```
 
-## Using it as an OpenCode skill
+## Using it as an AI-agent skill
 
-Copy the folder into `.opencode/skills/` of any project (or keep it in
-`~/.opencode/skills/`-style global skill dirs your client supports). The
-`SKILL.md` frontmatter makes the agent load it whenever a data-file
-plotting task appears.
+`SKILL.md` uses the widely supported skill frontmatter format
+(`name` + `description`). Drop the folder into whichever agent you use:
+
+| agent | where |
+| --- | --- |
+| OpenCode | `~/.config/opencode/skills/` or `<project>/.opencode/skills/` |
+| Claude Code | `~/.claude/skills/` or `<project>/.claude/skills/` |
+| Cursor | copy `SKILL.md` into a `.cursor/rules/` file |
+| any other agent | paste `SKILL.md` into your system prompt, or ask it to read the file |
+
+The frontmatter makes a skill-aware agent load it whenever a data-file
+plotting task appears. No agent is required: both builders
+(`build_origin.py`, `build_matplotlib.py`) run standalone from the command
+line as shown above.
 
 ## Contributing / forking
 

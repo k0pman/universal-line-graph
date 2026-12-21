@@ -312,9 +312,11 @@ re-measure the gaps - never hand-guess.
   file; `start_bridge.ps1` auto-detects the Origin MCP bridge launcher
   (override with `-BridgePy`).
 * The folder is a self-contained repo: `SKILL.md` + `README.md` +
-  `scripts/` + `data/` + `.gitignore`. `git init`, commit, push - and in
-  any OpenCode project drop it into `.opencode/skills/` to use it as a
-  skill.
+  `scripts/` + `data/` + `.gitignore`. `git init`, commit, push - and to
+  use it as an AI-agent skill, drop the folder into your agent's skills
+  directory (OpenCode `.opencode/skills/`, Claude Code `.claude/skills/`,
+  Cursor rules, …) or paste `SKILL.md` into the agent's instructions. The
+  command-line builders run standalone without any agent.
 * Keep the config with the data set, not inside the skill folder, so the
   skill stays universal (see `config.example.json` for the schema).
 
