@@ -1,0 +1,7 @@
+# build artefacts - never commit these
+out/
+figures/
+*.log
+__pycache__/
+*.pyc
+*.opju

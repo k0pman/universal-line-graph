@@ -1,0 +1,120 @@
+{
+  "_comment": "Universal Line Graph config - copy to config.json and edit per data set. Paths are resolved relative to this file unless absolute. Full schema: see SKILL.md / README.md. This example reproduces a band-style figure pair from the bundled data/series_*.csv files and runs with either builder (Origin or matplotlib).",
+  "token": "Example",
+  "font": "Times New Roman",
+  "dpi": 600,
+  "line_width": 2.2,
+  "tick_size": 24,
+  "title_size": 22,
+  "label_size": 20,
+  "legend_size": 20,
+  "frame_thickness": 2.0,
+  "tick_length": 8,
+  "out_dir": "out",
+  "deliver_dir": null,
+
+  "series": [
+    {
+      "id": "A",
+      "file": "data/series_A.csv",
+      "xcol": 0,
+      "ycol": 1,
+      "label": "Sample\\-(A)",
+      "color": [0, 0, 255],
+      "width": 2.2
+    },
+    {
+      "id": "B",
+      "file": "data/series_B.csv",
+      "xcol": 0,
+      "ycol": 1,
+      "label": "Sample\\-(B)",
+      "color": [220, 0, 0],
+      "width": 2.2
+    }
+  ],
+
+  "graphs": [
+    {
+      "name": "Single_A",
+      "page": { "width_in": 7.75, "height_in": 7.30 },
+      "layers": [
+        {
+          "left_in": 1.20, "top_in": 0.45, "width_in": 5.70, "height_in": 5.70,
+          "series": ["A"],
+          "x": {
+            "from": 0.0, "to": 2.0, "inc": 0.5,
+            "title": "Reaction Coordinate",
+            "refs": [
+              { "value": 1.0, "style": "dash", "color": [0, 0, 0], "thickness": 2.5 }
+            ]
+          },
+          "y": {
+            "from": -1.0, "to": 1.0, "inc": 0.5,
+            "title": "Signal (arb. units)",
+            "refs": [
+              { "value": 0.0, "color": [255, 255, 0], "style": "dash", "thickness": 2.5 }
+            ]
+          },
+          "labels": [
+            {
+              "name": "CMP",
+              "text": "Sample\\-(A)",
+              "x": 3, "y": 4, "coords": "percent",
+              "size": 22, "fill": [200, 200, 200], "border": [70, 70, 70]
+            }
+          ],
+          "legend": { "show": false }
+        }
+      ],
+      "export": { "stem": "Example_Single_A", "png_width": 1400 }
+    },
+    {
+      "name": "Combined",
+      "page": { "width_in": 12.76, "height_in": 6.50 },
+      "layers": [
+        {
+          "left_in": 1.20, "top_in": 0.45, "width_in": 5.00, "height_in": 5.00,
+          "series": ["A"],
+          "x": {
+            "from": 0.0, "to": 2.0, "inc": 1.0,
+            "title": "Reaction Coordinate"
+          },
+          "y": {
+            "from": -1.0, "to": 1.0, "inc": 0.5,
+            "title": "Signal (arb. units)"
+          },
+          "labels": [
+            { "name": "PA", "text": "(a)", "x": 3, "y": 6, "coords": "percent",
+              "size": 19, "fill": [255, 255, 255], "border": [255, 255, 255] }
+          ],
+          "legend": { "show": false }
+        },
+        {
+          "left_in": 7.26, "top_in": 0.45, "width_in": 5.00, "height_in": 5.00,
+          "series": ["B"],
+          "show_y_title": false,
+          "x": {
+            "from": 0.0, "to": 2.0, "inc": 1.0,
+            "title": "Reaction Coordinate"
+          },
+          "y": {
+            "from": -1.0, "to": 1.0, "inc": 0.5,
+            "title": "Signal (arb. units)"
+          },
+          "labels": [
+            { "name": "PB", "text": "(b)", "x": 3, "y": 6, "coords": "percent",
+              "size": 19, "fill": [255, 255, 255], "border": [255, 255, 255] }
+          ],
+          "legend": { "show": false }
+        }
+      ],
+      "export": { "stem": "Example_Combined", "png_width": 2900 }
+    }
+  ],
+
+  "project_files": [
+    { "file": "Example_All.opju", "graphs": ["Single_A", "Combined"] },
+    { "file": "Example_Single_A.opju", "graphs": ["Single_A"] }
+  ]
+}
