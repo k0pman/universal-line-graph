@@ -137,7 +137,3 @@ line as shown above.
 The config is the only file a data set touches — keep the scripts generic.
 If you find a new CSV dialect or an Origin quirk, add it to `csv_io.py` /
 `references/lessons_learned.md` and keep both builders in parity.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
