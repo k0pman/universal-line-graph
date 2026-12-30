@@ -1,8 +1,7 @@
-# Lessons learned (collected from every project-specific build)
+# Lessons learned
 
-Every entry below cost real debugging time in at least one of the five
-source skills (Band_Nospin, DOS_Spin, Optical, Physics, KPoint_Cutoff).
-Read before touching the builders.
+Every entry below cost real debugging time in at least one real figure
+build. Read before touching the builders.
 
 ## Page geometry
 
@@ -130,13 +129,13 @@ Read before touching the builders.
   only reliably drawn above plots after the save → reload → export cycle,
   like all in-session labels.
 
-## Build/COM dance
+## Build / COM workflow
 
-* While the Origin MCP bridge runs inside Origin, COM `run -pyf` of user
-  scripts **silently fails**. Shut the bridge down first
-  (`origin_bridge_shutdown` keeps Origin open), build, then restart the
-  bridge (`start_bridge.ps1`, background - it blocks while serving, so a
-  timeout is success; confirm `127.0.0.1:47631 LISTENING`).
+* While an Origin MCP bridge runs inside Origin, COM `run -pyf` of user
+  scripts **silently fails**. Shut the bridge down first (keeping Origin
+  open), build, then restart the bridge (`start_bridge.ps1`, background - it
+  blocks while serving, so a timeout is success; confirm `127.0.0.1:47631
+  LISTENING`).
 * **`run -pyf` takes no arguments.** `run -pyf "script.py -c config.json"`
   returns False and runs nothing (a plain `run -pyf "script.py"` returns
   True). To pass arguments, write a tiny wrapper that sets `sys.argv` and

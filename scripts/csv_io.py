@@ -2,7 +2,7 @@
 
 Any delimiter (comma, semicolon, tab or plain whitespace), optional comment
 lines, header rows (dropped automatically because they carry no numbers),
-Fortran D exponents, and the CASTEP band-export convention where a y value
+Fortran D exponents, and the band-structure export convention where a y value
 of 1e+308 marks the end of one curve and the start of the next.
 """
 import os
@@ -77,7 +77,7 @@ def load_series(spec):
     Data source: either a CSV file (`file`, `xcol`, `ycol`, ...) or inline
     `x` / `y` lists in the config (handy for short bar panels).
     Normal mode: a single (x, y) pair.
-    band_mode: the y column is split at every value > 1e+300 (the CASTEP
+    band_mode: the y column is split at every value > 1e+300 (the band-structure
     band separator) into one (x, y) segment per curve.
     """
     if spec.get("file"):

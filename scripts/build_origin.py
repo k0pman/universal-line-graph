@@ -5,8 +5,9 @@ line / scatter / line+symbol / bar; colours, hatches, borders, markers),
 graphs (page + layers + axes + category/value labels + legends), exports and
 editable .opju project files.  Nothing in this file is project-specific.
 
-Run inside a running Origin via COM (shut the Origin MCP bridge down first,
-or the COM run silently fails - restart it afterwards with start_bridge.ps1):
+Run inside a running Origin via COM (if an Origin MCP bridge is running, shut
+it down first - COM `run -pyf` silently fails otherwise - and restart it
+afterwards with start_bridge.ps1):
 
     powershell -ExecutionPolicy Bypass -File "scripts\\run_in_origin.ps1" `
         -Py "C:\\path\\build_origin.py" -Args "-c C:\\path\\config.json"
@@ -813,7 +814,9 @@ def main():
     args = ap.parse_args()
     cfg_path = args.config
     if not os.path.isabs(cfg_path):
-        cfg_path = os.path.join(HERE, cfg_path)
+        # relative -c: current directory first, then the scripts directory
+        cand = os.path.abspath(cfg_path)
+        cfg_path = cand if os.path.exists(cand) else os.path.join(HERE, cfg_path)
     with open(cfg_path, "r", encoding="utf-8") as fh:
         cfg = json.load(fh)
     cfg_dir = os.path.dirname(cfg_path)

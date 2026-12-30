@@ -377,7 +377,9 @@ def main():
     args = ap.parse_args()
     cfg_path = args.config
     if not os.path.isabs(cfg_path):
-        cfg_path = os.path.join(HERE, cfg_path)
+        # relative -c: current directory first, then the scripts directory
+        cand = os.path.abspath(cfg_path)
+        cfg_path = cand if os.path.exists(cand) else os.path.join(HERE, cfg_path)
     with open(cfg_path, "r", encoding="utf-8") as fh:
         cfg = json.load(fh)
     cfg_dir = os.path.dirname(cfg_path)

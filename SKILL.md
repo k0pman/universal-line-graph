@@ -1,6 +1,6 @@
 ---
 name: Universal Line Graph
-description: Build publication-quality line, scatter and bar graphs from ANY CSV/table data file or inline arrays (arbitrary delimiters, headers, multi-column pairs, multi-curve band files, band separators) using Origin (originpro + LabTalk over COM) with a matplotlib fallback that reads the same config. One JSON config drives series, colours, panels, page geometry, axis limits (data-driven "nice" limits), legends, guides, arrows, boxed labels, numeric-X grouped bars, uniform black bar borders, hatches, rich-text category labels, value labels, 600 dpi tagged TIFF + PNG export and editable .opju projects. Generic and project-agnostic: Times New Roman bold typography with italic reserved for symbols, one unified typography scale for multi-panel sets, ticks on all four sides inward, no grids, rotated Y titles that hug the axis, bold straight legends, measured-minimal inter-panel gaps, the Origin bridge/COM build dance, TIFF dpi tag patching, and export-after-reload labelling. Fully portable: no absolute paths, no compound names, GitHub-ready.
+description: Build publication-quality line, scatter and bar graphs from ANY CSV/table data file or inline arrays (arbitrary delimiters, headers, multi-column pairs, multi-curve band files, band separators) using Origin (originpro + LabTalk over COM) with a matplotlib fallback that reads the same config. One JSON config drives series, colours, panels, page geometry, axis limits (data-driven "nice" limits), legends, guides, arrows, boxed labels, numeric-X grouped bars, uniform black bar borders, hatches, rich-text category labels, value labels, 600 dpi tagged TIFF + PNG export and editable .opju projects. Generic and project-agnostic: Times New Roman bold typography with italic reserved for symbols, one unified typography scale for multi-panel sets, ticks on all four sides inward, no grids, rotated Y titles that hug the axis, bold straight legends, measured-minimal inter-panel gaps, the Origin COM build workflow, TIFF dpi tag patching, and export-after-reload labelling. Fully portable: no absolute paths, no compound names, GitHub-ready.
 ---
 
 # Universal Line Graph
@@ -30,7 +30,7 @@ Supporting files in `scripts/`:
 
 ## 1. Quick start
 
-Copy `scripts/config.example.json` to `config.json` in the skill root (the
+Copy `scripts/config.example.json` to `config.json` in the repo root (the
 example's `data/series_*.csv` paths resolve relative to the config file):
 
 ```powershell
@@ -157,7 +157,7 @@ books + its graphs). matplotlib skips these.
 `csv_io.py` handles: comma / semicolon / tab / whitespace separators
 (autodetected), header rows (dropped automatically - they carry no numbers),
 comment lines (`#`, `//`, `!`, or a custom prefix), Fortran `D` exponents,
-and the CASTEP band convention where a y value of `1e+308` separates curves
+and the band-structure export convention where a y value of `1e+308` separates curves
 (`band_mode: true` → one plot per segment, same colour/width). Short panels
 (bar charts with two categories, stop values) use inline `x`/`y` lists
 instead of a file.
@@ -169,7 +169,7 @@ the physics before trusting the plots (e.g. `n² − k² = ε1`, `2nk = ε2`,
 `L = Im(−1/ε)`; verify an E_F-referenced data set has VBM = 0 before
 shifting anything).
 
-## 4. House style (the merged convention)
+## 4. House style
 
 * Times New Roman **bold everywhere**. **Italic is reserved for symbols
   only** - the *g* of E_g, orbital letters s/p/d/f, physics symbols in axis
@@ -402,18 +402,18 @@ re-measure (§12) whenever tick fonts or label anchors change.
 * Assign `.text` before geometry (`fsize`, `x/y`): a text write resets the
   box. `attach = 0` + `x/y` = axis-unit box centre; `background` + fill =
   boxed (white fill, thin grey border) or bare.
-* Alternative (Optical-skill pattern): bake rich-text long names into the Y
+* Alternative (property-plot pattern): bake rich-text long names into the Y
   columns - the Origin Legend object itself cannot be re-fonted/bolded
   through LabTalk, so the long name carries `\f:Times New Roman(\b(...))`.
 * Labels created during a build session draw **beneath** data plots; only
   after a save → reload do they draw above. Always export from the reloaded
   project.
 
-## 10. Build and run - the bridge/COM dance (Origin)
+## 10. Build and run in Origin (COM)
 
-1. **Shut the MCP bridge down first** (`origin_bridge_shutdown`, keeps
-   Origin open). While the bridge runs inside Origin, COM `run -pyf` of
-   user scripts silently fails.
+1. If an **Origin MCP bridge** is running inside Origin, shut it down first
+   (keep Origin open). While such a bridge runs, COM `run -pyf` of user
+   scripts silently fails.
 2. Run the builder (see §1). `Execute` returns True while the build
    continues inside Origin - poll `out/build.log` for
    `---- build done ----` (typical full build ≈2–3 min). Treat every
@@ -424,10 +424,10 @@ re-measure (§12) whenever tick fonts or label anchors change.
    * If Origin was just started, give it ~20 s before the first execute; a
      COM `Execute` call that returns False immediately may mean Origin is
      still initialising (retry once it is responsive).
-3. **Restart the bridge afterwards** - launch `scripts\start_bridge.ps1` in
-   the background (it blocks while serving, so a timeout is success).
-   Confirm `netstat -ano | Select-String 47631` shows LISTENING and
-   `origin_ping` reconnects.
+3. If you shut a bridge down in step 1, restart it afterwards - launch
+   `scripts\start_bridge.ps1` in the background (it blocks while serving,
+   so a timeout is success). Confirm `netstat -ano | Select-String 47631`
+   shows LISTENING and the bridge answers again.
 
 ## 11. Export and delivery
 
@@ -501,7 +501,7 @@ Extra checks for bar/grouped/comparison builds:
 * **No stray legend on legend-free panels:** confirm the legend object was
   removed (e.g. single-panel charts with one series should have none).
 
-## 13. Recipes (from the merged skills)
+## 13. Common figure recipes
 
 | figure type | config sketch |
 | --- | --- |
@@ -522,28 +522,30 @@ Extra checks for bar/grouped/comparison builds:
   file; `start_bridge.ps1` auto-detects the Origin MCP bridge launcher
   (override with `-BridgePy`).
 * The folder is a self-contained repo: `SKILL.md` + `README.md` +
-  `scripts/` + `data/` + `.gitignore`. `git init`, commit, push - and in
-  any OpenCode project drop it into `.opencode/skills/` to use it as a
-  skill.
+  `scripts/` + `data/` + `.gitignore`. `git init`, commit, push. To use it
+  as an AI-agent skill, drop the folder into your agent's skills directory
+  (OpenCode `.opencode/skills/`, Claude Code `.claude/skills/`, Cursor
+  rules, ...) or paste `SKILL.md` into the agent's instructions. The
+  command-line builders run standalone without any agent.
 * Keep the config with the data set, not inside the skill folder, so the
   skill stays universal (see `config.example.json` for the schema).
 
 ## 15. Tunables quick reference
 
-| knob | single (large) | combined / comparison sheet | source |
+| knob | single (large) | combined / comparison sheet | used for |
 | --- | --- | --- | --- |
-| tick label font | 24 pt | 12 pt | band/DOS + comparison pass |
-| axis-title font | 22 pt | 14 pt | band + comparison pass |
-| panel/compound header | 22 pt | 15 pt | band + comparison pass |
-| panel tag (a)/(b) | 19–22 pt | 16 pt | band + comparison pass |
-| legend font | 20–24 pt | 9.2 pt | DOS/optical + comparison pass |
-| value label font | — | 9.2 pt | comparison pass |
-| curve width | 2.2–2.4 pt | 1.3–1.6 pt | band/optical + comparison pass |
-| frame / tick thickness | 2.0 | 2.0 | band + comparison pass |
-| tick length | 8–9 | 6 | band + comparison pass |
-| bar border width | — | 1.0–1.1 pt (`-pbc 1`) | comparison pass |
-| bar gap (`-vg`) | — | 52 / 70 / 77.5 (1/2/3 series) | comparison pass |
-| refline thickness | 2.5 | 0.9–1.4 | band + comparison pass |
-| arrow head width | 7 | 6 | band |
-| PNG export width | 1400 px | page ∝ (≈600 px/in; 5640 px for 9.4 in) | all |
-| TIFF | native 600-dpi, dpi-tag patched | same | DOS/optical |
+| tick label font | 24 pt | 12 pt | any figure |
+| axis-title font | 22 pt | 14 pt | any figure |
+| panel/compound header | 22 pt | 15 pt | any figure |
+| panel tag (a)/(b) | 19–22 pt | 16 pt | multi-panel sets |
+| legend font | 20–24 pt | 9.2 pt | multi-curve / comparison |
+| value label font | — | 9.2 pt | bar charts |
+| curve width | 2.2–2.4 pt | 1.3–1.6 pt | line / scatter |
+| frame / tick thickness | 2.0 | 2.0 | any figure |
+| tick length | 8–9 | 6 | any figure |
+| bar border width | — | 1.0–1.1 pt (`-pbc 1`) | bar charts |
+| bar gap (`-vg`) | — | 52 / 70 / 77.5 (1/2/3 series) | bar charts |
+| refline thickness | 2.5 | 0.9–1.4 | guides |
+| arrow head width | 7 | 6 | annotations |
+| PNG export width | 1400 px | page ∝ (≈600 px/in; 5640 px for 9.4 in) | exports |
+| TIFF | native 600-dpi, dpi-tag patched | same | exports |

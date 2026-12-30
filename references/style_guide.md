@@ -1,4 +1,4 @@
-# Style guide (merged from Band_Nospin, DOS_Spin, Optical, Physics, KPoint skills)
+# Style guide
 
 The house style every figure produced by this skill follows. Change it here
 or in the config defaults, not inside the builders.
@@ -8,9 +8,9 @@ or in the config defaults, not inside the builders.
 * **Times New Roman bold everywhere.** Tick digits, axis titles, labels,
   legends: bold, black.
 * **Italic is reserved for symbols only.**
-  * band/DOS skills: the *g* of E_g (`\b(\i(E\-(g)) = 1.234 eV)`), orbital
+  * band / DOS figures: the *g* of E_g (`\b(\i(E\-(g)) = 1.234 eV)`), orbital
     letters s/p/d/f in legends.
-  * optical skill: axis-title symbols (`\i(\g(e))\-(1)`), never legend text.
+  * property plots: axis-title symbols (`\i(\g(e))\-(1)`), never legend text.
   * Everything else - compound names, formulas, E_F, numerals, tick digits,
     subscripts - stays upright. Subscripts are upright even inside bold
     groups: `A\-(1)B\-(2)`.

@@ -3,7 +3,7 @@ param([string]$BridgePy = "")
 # Origin).  This script blocks while the bridge serves (that is success, not
 # a hang) - launch it in the background and confirm afterwards:
 #   netstat -ano | Select-String ":47631"   ->  127.0.0.1:47631 LISTENING  <Origin64 PID>
-#   MCP origin_ping                          ->  connected
+#   MCP ping                                 ->  connected
 if (-not $BridgePy) {
     $candidates = @(
         "$env:LOCALAPPDATA\OriginLab\Apps\Origin MCP Bridge Start\start_bridge.py",

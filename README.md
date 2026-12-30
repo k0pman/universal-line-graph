@@ -8,10 +8,8 @@ Publication-quality line, scatter and bar graphs from **any CSV data file**
 * **matplotlib** — a faithful fallback that reads the *same* config, so you
   can preview figures on any machine without Origin.
 
-This skill merges five project-specific graph workflows (band structures,
-spin-polarized DOS, optical properties, phonon/figure sets, convergence
-plots) into one project-agnostic pipeline. No hard-coded paths, colours, or
-compound names anywhere. It covers single curves, multi-curve band exports,
+One project-agnostic pipeline: no hard-coded paths, colours, or compound
+names anywhere. It covers single curves, multi-curve band exports,
 categorical k-path axes, scatter and line+symbol plots, and bar charts
 (including numeric-X grouped bars with uniform black borders, hatches,
 rich-text category labels and value labels).
@@ -26,13 +24,13 @@ rich-text category labels and value labels).
 ## Quick start
 
 ```powershell
-# 1. copy the example config to the skill root (data/ paths are relative to it)
+# 1. copy the example config to the repo root (data/ paths are relative to it)
 copy scripts\config.example.json config.json
 
 # 2a. matplotlib preview (works everywhere, runs against the bundled data/)
 python scripts\build_matplotlib.py -c config.json
 
-# 2b. Origin build (Origin running; shut the MCP bridge down first)
+# 2b. Origin build (Origin running; if an Origin MCP bridge is active, shut it down first)
 powershell -ExecutionPolicy Bypass -File "scripts\run_in_origin.ps1" `
     -Py "C:\path\to\scripts\build_origin.py" -Args "-c C:\path\to\config.json"
 ```
@@ -87,10 +85,10 @@ series, `plot_type: bar|scatter|line_symbol`, per-bar fills/hatches,
 numeric-X `categories` labels, `value_labels`) is documented in `SKILL.md`
 §2 and §5 and exemplified in `scripts/config.example.json`.
 
-## Features inherited from the merged skills
+## Features
 
 * **Any CSV**: auto delimiter detection, header/comment skipping, Fortran
-  exponents, and the CASTEP band separator (`y > 1e300` → new curve).
+  exponents, and the band-structure separator (`y > 1e300` → new curve).
 * **Data-driven axis limits**: `"auto": true` uses the "nice" limit engine
   (`scripts/limits.py`) — 12 % head room, zero-base, 4–8 nice tick steps.
 * **House typography**: Times New Roman bold everywhere; italics reserved
@@ -114,7 +112,7 @@ numeric-X `categories` labels, `value_labels`) is documented in `SKILL.md`
 ## Repository layout
 
 ```
-Universal Line Graph/
+universal-line-graph/
   SKILL.md                # the skill: full schema + conventions + recipes
   README.md               # this file
   .gitignore              # out/, figures/, *.log, __pycache__/, *.opju
@@ -130,16 +128,26 @@ Universal Line Graph/
   data/
     series_A.csv, series_B.csv   # sample data for the example config
   references/
-    style_guide.md        # merged house style incl. bars, unified scale
+    style_guide.md        # house style incl. bars, unified scale
     lessons_learned.md    # every expensive Origin lesson, collected
 ```
 
-## Using it as an OpenCode skill
+## Using it as an AI-agent skill
 
-Copy the folder into `.opencode/skills/` of any project (or keep it in
-`~/.opencode/skills/`-style global skill dirs your client supports). The
-`SKILL.md` frontmatter makes the agent load it whenever a data-file
-plotting task appears.
+`SKILL.md` uses the widely supported skill frontmatter format
+(`name` + `description`). Drop the folder into whichever agent you use:
+
+| agent | where |
+| --- | --- |
+| OpenCode | `~/.config/opencode/skills/` or `<project>/.opencode/skills/` |
+| Claude Code | `~/.claude/skills/` or `<project>/.claude/skills/` |
+| Cursor | copy `SKILL.md` into a `.cursor/rules/` file |
+| any other agent | paste `SKILL.md` into your system prompt, or ask it to read the file |
+
+The frontmatter makes a skill-aware agent load it whenever a data-file
+plotting task appears. No agent is required: both builders
+(`build_origin.py`, `build_matplotlib.py`) run standalone from the command
+line as shown above.
 
 ## Contributing / forking
 

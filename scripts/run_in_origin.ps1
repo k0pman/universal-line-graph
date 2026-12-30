@@ -9,8 +9,8 @@ if (-not $Py) {
 }
 # Runs the given Python script inside a RUNNING Origin via COM.
 #
-# NOTE 1: shut the Origin MCP bridge down first (origin_bridge_shutdown), or
-# the bridge inside Origin silently blocks COM `run -pyf` of user scripts.
+# NOTE 1: if an Origin MCP bridge is running, shut it down first (keep Origin
+# open), or the bridge silently blocks COM `run -pyf` of user scripts.
 # NOTE 2: `run -pyf "script.py -c config.json"` does NOT accept arguments in
 # Origin (it returns False and runs nothing).  When arguments are given we
 # write a tiny wrapper that sets sys.argv and calls runpy, then run the
