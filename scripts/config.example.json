@@ -1,5 +1,5 @@
 {
-  "_comment": "Universal Line Graph config - copy to config.json and edit per data set. Paths are resolved relative to this file unless absolute. Full schema: see SKILL.md / README.md. This example reproduces a band-style figure pair from the bundled data/series_*.csv files and runs with either builder (Origin or matplotlib).",
+  "_comment": "Universal Line Graph config - copy to config.json and edit per data set. Paths are resolved relative to this file unless absolute. Full schema: see SKILL.md / README.md. This example reproduces a band-style figure pair and a grouped bar panel from the bundled data/series_*.csv files and the inline arrays below; it runs with either builder (Origin or matplotlib).",
   "token": "Example",
   "font": "Times New Roman",
   "dpi": 600,
@@ -31,6 +31,34 @@
       "label": "Sample\\-(B)",
       "color": [220, 0, 0],
       "width": 2.2
+    },
+    {
+      "id": "Bar_A",
+      "plot_type": "bar",
+      "x": [-0.17, 0.83],
+      "y": [2.4, 3.6],
+      "label": "Group A",
+      "color": [22, 87, 166],
+      "pattern": 2,
+      "pattern_color": [35, 35, 35],
+      "border": 1,
+      "border_width": 1.0,
+      "gap": 70,
+      "value_labels": { "format": "{:.2f}", "size": 18, "offset_pct": 3.0 }
+    },
+    {
+      "id": "Bar_B",
+      "plot_type": "bar",
+      "x": [0.17, 1.17],
+      "y": [1.8, 2.9],
+      "label": "Group B",
+      "color": [200, 68, 44],
+      "pattern": 2,
+      "pattern_color": [35, 35, 35],
+      "border": 1,
+      "border_width": 1.0,
+      "gap": 70,
+      "value_labels": { "format": "{:.2f}", "size": 18, "offset_pct": 3.0 }
     }
   ],
 
@@ -110,11 +138,47 @@
         }
       ],
       "export": { "stem": "Example_Combined", "png_width": 2900 }
+    },
+    {
+      "name": "Bars_Grouped",
+      "page": { "width_in": 7.20, "height_in": 5.60 },
+      "layers": [
+        {
+          "left_in": 1.45, "top_in": 0.55, "width_in": 4.90, "height_in": 3.70,
+          "series": ["Bar_A", "Bar_B"],
+          "categories": {
+            "positions": [0, 1],
+            "labels": ["Sample\\-(A)", "Sample\\-(B)"],
+            "offset_in": 0.22,
+            "size": 20
+          },
+          "x": {
+            "from": -0.55, "to": 1.55, "inc": 0.5,
+            "title": "",
+            "refs": []
+          },
+          "y": {
+            "from": 0.0, "to": 5.0, "inc": 1.0,
+            "title": "Response (arb. units)",
+            "refs": [
+              { "value": 1.0, "color": [201, 201, 201], "style": "dash", "thickness": 1.6 },
+              { "value": 2.0, "color": [201, 201, 201], "style": "dash", "thickness": 1.6 },
+              { "value": 3.0, "color": [201, 201, 201], "style": "dash", "thickness": 1.6 },
+              { "value": 4.0, "color": [201, 201, 201], "style": "dash", "thickness": 1.6 }
+            ]
+          },
+          "legend": { "show": true, "boxed": true, "columns": 2, "size": 13,
+                      "x": 0.55, "y": 4.62, "loc": "upper right" },
+          "show_x_title": false
+        }
+      ],
+      "export": { "stem": "Example_Bars_Grouped", "png_width": 1400 }
     }
   ],
 
   "project_files": [
-    { "file": "Example_All.opju", "graphs": ["Single_A", "Combined"] },
-    { "file": "Example_Single_A.opju", "graphs": ["Single_A"] }
+    { "file": "Example_All.opju", "graphs": ["Single_A", "Combined", "Bars_Grouped"] },
+    { "file": "Example_Single_A.opju", "graphs": ["Single_A"] },
+    { "file": "Example_Bars.opju", "graphs": ["Bars_Grouped"] }
   ]
 }

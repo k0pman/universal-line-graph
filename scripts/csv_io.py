@@ -74,20 +74,31 @@ def read_columns(path, separator="auto", skip_rows=0, comment=None):
 def load_series(spec):
     """Return [(x_list, y_list), ...] for one series spec.
 
+    Data source: either a CSV file (`file`, `xcol`, `ycol`, ...) or inline
+    `x` / `y` lists in the config (handy for short bar panels).
     Normal mode: a single (x, y) pair.
     band_mode: the y column is split at every value > 1e+300 (the CASTEP
     band separator) into one (x, y) segment per curve.
     """
-    path = spec["file"]
-    if not os.path.isabs(path):
-        path = os.path.join(spec.get("_base_dir", ""), path)
-    cols, ncol = read_columns(path, spec.get("separator", "auto"),
-                              spec.get("skip_rows", 0), spec.get("comment"))
-    if ncol < 2:
-        raise RuntimeError(
-            "series '%s': fewer than 2 columns in %s" % (spec.get("id"), path))
-    x = cols[int(spec.get("xcol", 0))]
-    y = cols[int(spec.get("ycol", 1))]
+    if spec.get("file"):
+        path = spec["file"]
+        if not os.path.isabs(path):
+            path = os.path.join(spec.get("_base_dir", ""), path)
+        cols, ncol = read_columns(path, spec.get("separator", "auto"),
+                                  spec.get("skip_rows", 0), spec.get("comment"))
+        if ncol < 2:
+            raise RuntimeError(
+                "series '%s': fewer than 2 columns in %s" % (spec.get("id"), path))
+        x = cols[int(spec.get("xcol", 0))]
+        y = cols[int(spec.get("ycol", 1))]
+    else:
+        x = [float(v) for v in spec.get("x", [])]
+        y = [float(v) for v in spec.get("y", [])]
+        if not x or not y or len(x) != len(y):
+            raise RuntimeError(
+                "series '%s': inline data needs equal-length x and y lists"
+                % spec.get("id"))
+        return [(x, y)]
     if not spec.get("band_mode"):
         return [(x, y)]
     segs, cur_x, cur_y = [], [], []

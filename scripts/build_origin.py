@@ -1,8 +1,9 @@
-"""Universal publication line-graph builder for OriginPro (originpro over COM).
+"""Universal publication graph builder for OriginPro (originpro over COM).
 
-One JSON config drives everything: series (CSV files + columns + colours),
-graphs (page + layers + axes + labels + legends), exports and editable .opju
-project files.  Nothing in this file is project-specific.
+One JSON config drives everything: series (CSV files or inline arrays;
+line / scatter / line+symbol / bar; colours, hatches, borders, markers),
+graphs (page + layers + axes + category/value labels + legends), exports and
+editable .opju project files.  Nothing in this file is project-specific.
 
 Run inside a running Origin via COM (shut the Origin MCP bridge down first,
 or the COM run silently fails - restart it afterwards with start_bridge.ps1):
@@ -17,6 +18,11 @@ Verified building blocks (see ../references/lessons_learned.md):
   * Y title = free label created at POSITIVE x, rotate 90, scale-unit
     position, rotation re-asserted after the position setters
   * line width only via p.set_cmd("-wp <pt>")
+  * bar borders: `set -pbc color(r,g,b)` is ignored for column plots; use
+    palette index 1 (-pbc 1 = black) for a uniform border; bar width via
+    `-vg <gap % of slot>`; per-bar fill via an RGB column + `-pfbr <range>`
+  * grouped bars: separate numeric-X series with explicit offsets, never
+    `layer -g` (grouped columns touch and get per-series coloured borders)
   * labels: .text first, position properties LAST (a text write resets
     the box geometry)
   * legend recreated AFTER the layer is positioned
@@ -97,6 +103,15 @@ def clean(v):
     return None if v != v else v
 
 
+def lt_color(rgb):
+    """Origin colour index for an RGB triple (used by per-bar fill columns)."""
+    return op.lt_int("color(%d,%d,%d)" % (int(rgb[0]), int(rgb[1]), int(rgb[2])))
+
+
+# plot_type -> Origin add_plot type string
+_PLOT_TYPES = {"line": "l", "bar": "c", "scatter": "s", "line_symbol": "y"}
+
+
 # --------------------------------------------------------------------------- #
 #  data: one workbook per series
 # --------------------------------------------------------------------------- #
@@ -112,6 +127,14 @@ def build_book(series_id, spec, segs, cfg):
         ws.from_list(0, [clean(v) for v in x], lname="", axis="X")
         ws.from_list(1, [clean(v) for v in y],
                      lname=spec.get("label", series_id), axis="Y")
+        fills = spec.get("fills")
+        if fills:
+            # per-bar / per-point RGB fill column -> `set -pfbr` range
+            if len(fills) != len(y):
+                raise RuntimeError(
+                    "series '%s': fills has %d colours for %d points"
+                    % (series_id, len(fills), len(y)))
+            ws.from_list(2, [lt_color(c) for c in fills], lname="RGB", axis="Y")
         log("   book", series_id, "points", len(x))
     try:
         ws.get_book().name = "Series_" + series_id
@@ -237,6 +260,16 @@ def style_axes(gname, idx, layer, x, y, cfg):
         if layer.get("minor_ticks"):
             lts("layer.%s.minorticks = 1;" % ax)
 
+    # numeric-X bar charts: hide the numeric tick labels and put the ticks
+    # at the category centres; rich-text category labels are added later
+    # (set_categories) so they match the rest of the typography exactly
+    if layer.get("categories"):
+        pos = layer["categories"]["positions"]
+        lts("layer.x.ticks = 1;")
+        lts("layer.x.opposite = 1;")
+        lts("layer.x.showLabels = 0;")
+        lts('layer.x.ticksbydata$ = "%s";' % " ".join("%.12f" % p for p in pos))
+
     # reference lines (dashed guides / zero lines)
     for ax, rkey, refs in (("x", "x", x.get("refs") or []),
                            ("y", "y", y.get("refs") or [])):
@@ -254,26 +287,95 @@ def style_axes(gname, idx, layer, x, y, cfg):
                 r.get("thickness", 2.5)))
 
 
-def colour_plots(gname, idx, layer, series_map, segs_cache, cfg):
-    gl = op.find_graph(gname)[idx - 1]
-    colors, widths = [], []
-    for sid in layer["series"]:
-        spec = series_map[sid]
-        n = len(segs_cache[sid]) if spec.get("band_mode") else 1
-        colors += [tuple(spec.get("color", [0, 0, 0]))] * n
-        widths += [spec.get("width", cfg.get("line_width", 2.0))] * n
-    for p, col, w in zip(gl.plot_list(), colors, widths):
+def _style_bar(gname, idx, pidx, spec, ws):
+    """Column/bar styling: fill, hatch, uniform black border, width (`-vg`)."""
+    p = op.find_graph(gname)[idx - 1].plot_list()[pidx - 1]
+    try:
+        p.color = tuple(spec.get("color", [0, 0, 0]))
+    except Exception as e:
+        log("   bar colour warn", e)
+    cmds = []
+    if spec.get("fills") and ws is not None:
         try:
-            p.color = col
+            # per-bar RGB column: one `set` statement with the sheet range
+            cmds.append("range __rgb = %s!3; set __pr -pfbr __rgb;" % ws.lt_range())
         except Exception as e:
-            log("   colour warn", e)
+            log("   bar fills warn", e)
+    pattern = spec.get("pattern")
+    if pattern is not None:
+        cmds.append("set __pr -pfp %d;" % int(pattern))
+        pc = spec.get("pattern_color", [35, 35, 35])
+        cmds.append("set __pr -pfc color(%d,%d,%d);"
+                    % (int(pc[0]), int(pc[1]), int(pc[2])))
+    if spec.get("border", 1) is not None:
+        # `set -pbc color(r,g,b)` is silently ignored for column plots and
+        # the border stays on Origin's per-series increment colour; the
+        # palette index 1 (black) is the only reliable uniform border.
+        cmds.append("set __pr -pbc 1;")
+    bw = spec.get("border_width", 1.0)
+    if bw is not None:
+        cmds.append("set __pr -pbw %g;" % float(bw))
+    gap = spec.get("gap", 52)
+    if gap is not None:
+        cmds.append("set __pr -vg %g;" % float(gap))
+    if cmds:
+        lt("win -a %s; layer -s %d; range __pr = !%d; %s"
+           % (gname, idx, pidx, " ".join(cmds)))
+
+
+def _style_xy(gname, idx, pidx, p, ptype, spec, cfg):
+    """Line / scatter / line+symbol styling."""
+    col = tuple(spec.get("color", [0, 0, 0]))
+    try:
+        p.color = col
+    except Exception as e:
+        log("   colour warn", e)
+    width = spec.get("width", cfg.get("line_width", 2.0))
+    if ptype in ("line", "line_symbol"):
         # line width only goes through the plot command:
         # -wp = points, -w = pts * 500 (legacy pair)
-        for cmd in ("-wp %g" % w, "-w %d" % int(round(w * 500))):
+        for cmd in ("-wp %g" % width, "-w %d" % int(round(width * 500))):
             try:
                 p.set_cmd(cmd)
             except Exception as e:
                 log("   width warn", cmd, e)
+    if spec.get("style") == "dash":
+        try:
+            p.set_cmd("-d 1")               # dashed curve (verified code)
+        except Exception as e:
+            log("   dash warn", e)
+    marker = spec.get("marker")
+    if ptype in ("scatter", "line_symbol") and marker is None:
+        marker = 2                          # circle default
+    if marker:
+        fill = spec.get("marker_fill", spec.get("color", [0, 0, 0]))
+        edge = spec.get("marker_edge", [0, 0, 0])
+        stmts = ("range __s = !%d; set __s -kf 0; set __s -k %d; set __s -z %g; "
+                 "set __s -csf color(%d,%d,%d); set __s -cse color(%d,%d,%d);"
+                 % (pidx, int(marker), float(spec.get("marker_size", 7.5)),
+                    int(fill[0]), int(fill[1]), int(fill[2]),
+                    int(edge[0]), int(edge[1]), int(edge[2])))
+        lt("win -a %s; layer -s %d; %s" % (gname, idx, stmts))
+
+
+def style_plots(gname, idx, layer, series_map, segs_cache, books, cfg):
+    gl = op.find_graph(gname)[idx - 1]
+    plots = gl.plot_list()
+    pi = 0
+    for sid in layer["series"]:
+        spec = series_map[sid]
+        ptype = spec.get("plot_type", "line")
+        n = len(segs_cache[sid]) if spec.get("band_mode") else 1
+        for _ in range(n):
+            if pi >= len(plots):
+                log("   plot index overflow", sid)
+                break
+            p = plots[pi]
+            pi += 1
+            if ptype == "bar":
+                _style_bar(gname, idx, pi, spec, books.get(sid))
+            else:
+                _style_xy(gname, idx, pi, p, ptype, spec, cfg)
 
 
 def set_axis_titles(gname, idx, layer, x, y, cfg, show_y):
@@ -323,8 +425,9 @@ def set_axis_titles(gname, idx, layer, x, y, cfg, show_y):
             o.set_int("font", font_index(font))
             o.color = (0, 0, 0)
             o.set_float("rotate", 90.0)
-            span = y["to"] - y["from"]
-            tx = y.get("title_x", y["from"] - 0.12 * span)
+            # x is on the X scale (left of the frame), y on the Y scale
+            xspan = x["to"] - x["from"]
+            tx = y.get("title_x", x["from"] - 0.12 * xspan)
             ty = y.get("title_y", (y["from"] + y["to"]) / 2.0)
             o.set_float("x", tx)
             o.set_float("y", ty)
@@ -338,7 +441,9 @@ def set_axis_titles(gname, idx, layer, x, y, cfg, show_y):
 def set_legend(gname, idx, layer, series_map, segs_cache, cfg):
     spec = layer.get("legend") or {}
     if not spec.get("show", bool(layer.get("legend"))):
-        lt("win -a %s; layer -s %d; layer.legend.show = 0;" % (gname, idx))
+        # deleting the legend object is reliable; `layer.legend.show = 0`
+        # can be silently ignored on a freshly templated graph
+        lt("win -a %s; layer -s %d; label -r Legend;" % (gname, idx))
         return
 
     def lts(stmt):
@@ -434,6 +539,76 @@ def set_labels(gname, idx, layer, cfg):
             log("   label warn", nm, e)
 
 
+def add_data_label(gname, idx, name, text, x, y, cfg, size, bold=True, color=None):
+    """Create a free rich-text label at data coordinates (centre anchor)."""
+    lt("win -a %s; layer -s %d; label -n %s \"placeholder\";" % (gname, idx, name))
+    o = get_label(gname, idx, name)
+    if o is None:
+        log("   label missing", name)
+        return
+    try:
+        o.text = rich(text, cfg["font"], bold)
+        o.set_int("fsize", int(round(size)))
+        o.set_int("font", font_index(cfg["font"]))
+        if color:
+            o.color = tuple(color)
+        o.set_float("x", x)
+        o.set_float("y", y)
+    except Exception as e:
+        log("   label warn", name, e)
+
+
+def set_categories(gname, idx, layer, x, y, cfg):
+    """Manual rich-text category labels under a numeric-X bar axis.
+
+    layer["categories"] = {"positions": [...], "labels": [...],
+                           "offset_in": 0.17, "size": <tick_size>}
+    """
+    cat = layer.get("categories")
+    if not cat:
+        return
+    y0, y1 = y["from"], y["to"]
+    off_in = cat.get("offset_in", 0.17)
+    h_in = layer.get("height_in", 5.0)
+    y_lab = y0 - off_in * (y1 - y0) / h_in
+    size = cat.get("size", cfg.get("tick_size", 22))
+    for i, (pos, label) in enumerate(zip(cat["positions"], cat["labels"])):
+        add_data_label(gname, idx, "CAT%d" % i, label, pos, y_lab, cfg, size,
+                       bold=True, color=cat.get("color"))
+
+
+def set_value_labels(gname, idx, layer, series_map, segs_cache, y, cfg):
+    """Value labels above bars / points (`value_labels` on a series spec).
+
+    value_labels = {"format": "{:.3f}", "size": 20, "offset_pct": 3.0,
+                    "color": [0, 0, 0], "below": false}
+    """
+    yr = y["to"] - y["from"]
+    vn = 0
+    for sid in layer["series"]:
+        spec = series_map[sid]
+        vl = spec.get("value_labels")
+        if not vl:
+            continue
+        if vl is True:
+            vl = {}
+        off = vl.get("offset_pct", 3.0) / 100.0 * yr
+        fmt = vl.get("format", "{:.3f}")
+        size = vl.get("size", cfg.get("legend_size", 20))
+        col = vl.get("color", spec.get("color", [0, 0, 0]))
+        for (xs, ys) in segs_cache[sid]:
+            for xi, yi in zip(xs, ys):
+                if yi != yi or abs(yi) > 1e30:
+                    continue
+                below = vl.get("below")
+                if below is None:
+                    below = yi < 0
+                y_pos = yi - off if below else yi + off
+                add_data_label(gname, idx, "VAL%d" % vn, fmt.format(yi),
+                               xi, y_pos, cfg, size, bold=True, color=col)
+                vn += 1
+
+
 def set_lines(gname, idx, layer):
     gl = op.find_graph(gname)[idx - 1]
     for ln in layer.get("lines", []):
@@ -481,11 +656,12 @@ def build_graph(gspec, cfg, books, series_map, segs_cache):
         for sid in layer["series"]:
             spec = series_map[sid]
             ws = books[sid]
+            ptype = _PLOT_TYPES.get(spec.get("plot_type", "line"), "l")
             if spec.get("band_mode"):
                 for k in range(len(segs_cache[sid])):
                     layers[i].add_plot(ws, 2 * k + 1, 2 * k, type="l")
             else:
-                layers[i].add_plot(ws, 1, 0, type="l")
+                layers[i].add_plot(ws, 1, 0, type=ptype)
 
     page = gspec.get("page", cfg.get("page",
                                      {"width_in": 7.75, "height_in": 7.3}))
@@ -496,11 +672,13 @@ def build_graph(gspec, cfg, books, series_map, segs_cache):
         place_layer(gname, i + 1, layer, pw, ph)
         x, y = resolve_limits(layer, cfg, series_map, segs_cache)
         style_axes(gname, i + 1, layer, x, y, cfg)
-        colour_plots(gname, i + 1, layer, series_map, segs_cache, cfg)
+        style_plots(gname, i + 1, layer, series_map, segs_cache, books, cfg)
         set_axis_titles(gname, i + 1, layer, x, y, cfg,
                         show_y=layer.get("show_y_title", i == 0))
         set_legend(gname, i + 1, layer, series_map, segs_cache, cfg)
         set_labels(gname, i + 1, layer, cfg)
+        set_categories(gname, i + 1, layer, x, y, cfg)
+        set_value_labels(gname, i + 1, layer, series_map, segs_cache, y, cfg)
         set_lines(gname, i + 1, layer)
     return gp, gname
 
@@ -661,7 +839,8 @@ def main():
         sid = spec.get("id") or os.path.splitext(os.path.basename(spec["file"]))[0]
         spec["id"] = sid
         spec["_base_dir"] = cfg_dir
-        spec["file"] = resolve(spec["file"], None)
+        if spec.get("file"):
+            spec["file"] = resolve(spec["file"], None)
         series_map[sid] = spec
         segs_cache[sid] = load_series(spec)
         log("== series", sid, "segments", len(segs_cache[sid]),
